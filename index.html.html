@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#f97316">
+    <title>CRH APOYO - Arqueo de Caja</title>
+    <!-- Incluir jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <!-- Incluir html2canvas para capturar imagen -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* RESET Y CONFIGURACIÓN BASE */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-text-size-adjust: 100%;
+            -moz-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        :root {
+            --primary: #f97316;       /* naranja principal */
+            --primary-light: #fdba74; /* naranja claro */
+            --primary-dark: #ea580c;   /* naranja oscuro */
+            --accent: #e53e3e;         /* rojo para acentos (se mantiene) */
+            --success: #38a169;        /* verde para éxito */
+            --warning: #d69e2e;         /* amarillo para advertencias */
+            --light: #ffffff;           /* fondo blanco */
+            --dark: #1f2937;            /* gris oscuro para textos */
+            --gray-100: #f9fafb;
+            --gray-200: #f3f4f6;
+            --gray-300: #e5e7eb;
+            --gray-400: #d1d5db;
+            --gray-500: #9ca3af;
+            --radius: 8px;
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--gray-100);
+            font-size: 16px; /* tamaño estándar */
+            line-height: 1.5;
+            color: var(--dark);
+            touch-action: manipulation;
+        }
+
+        /* CONTENEDOR PRINCIPAL - PANTALLA COMPLETA */
+        .app-container {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: none;
+            box-shadow: none;
+        }
+
+        /* HEADER */
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 16px 20px;
+            text-align: center;
+            flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* TABS */
+        .tabs {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid var(--gray-300);
+            flex-shrink: 0;
+        }
+
+        .tab {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--gray-500);
+            cursor: pointer;
+            padding: 14px 4px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        .tab.active {
+            color: var(--primary);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            width: 80%;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 3px 3px 0 0;
+        }
+
+        .tab:focus-visible {
+            outline: 3px solid var(--primary);
+            outline-offset: -2px;
+        }
+
+        /* CONTENEDOR PRINCIPAL CON SCROLL */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            background: var(--gray-100);
+            padding: 20px 16px 30px;
+        }
+
+        .tab-pane {
+            display: none;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        /* GRUPOS DE DENOMINACIONES */
+        .group {
+            background: white;
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--gray-300);
+            overflow: hidden;
+        }
+
+        .group-header {
+            background: var(--primary);
+            color: white;
+            padding: 14px 20px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .denomination-row {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--gray-200);
+            gap: 16px;
+        }
+
+        .denomination-row:last-child {
+            border-bottom: none;
+        }
+
+        .denomination-label {
+            flex: 2;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .icon-circle {
+            width: 56px;
+            height: 56px;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            box-shadow: 0 4px 8px rgba(249,115,22,0.2);
+        }
+
+        .monedas .icon-circle {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+        }
+
+        .input-group {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 180px;
+        }
+
+        .number-input {
+            flex: 1;
+            padding: 14px 10px;
+            border: 2px solid var(--gray-400);
+            border-radius: var(--radius);
+            font-size: 1.3rem;
+            text-align: center;
+            font-weight: 700;
+            color: var(--dark);
+            background: white;
+            min-width: 0;
+            -moz-appearance: textfield;
+        }
+
+        .number-input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(249,115,22,0.2);
+        }
+
+        .number-input::-webkit-inner-spin-button,
+        .number-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .btn-step {
+            width: 56px;
+            height: 56px;
+            border: none;
+            border-radius: var(--radius);
+            background: var(--primary);
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s, background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .btn-step:active {
+            transform: scale(0.9);
+            background: var(--primary-dark);
+        }
+
+        .btn-step:focus-visible {
+            outline: 3px solid var(--primary);
+        }
+
+        /* SECCIÓN TOTALES */
+        .totals {
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px;
+            margin: 24px 0;
+            box-shadow: var(--shadow);
+            border: 2px solid var(--primary-light);
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px;
+            margin-bottom: 10px;
+            background: var(--gray-100);
+            border-radius: var(--radius);
+            font-size: 1.1rem;
+        }
+
+        .total-row span:last-child {
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: var(--primary-dark);
+        }
+
+        .grand-total {
+            background: var(--primary-light);
+            border: 2px solid var(--primary);
+            margin-top: 16px;
+            padding: 18px 14px;
+        }
+
+        .grand-total span:last-child {
+            font-size: 1.8rem;
+            color: var(--primary-dark);
+        }
+
+        /* PANEL DE ACCIONES */
+        .action-panel {
+            background: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            margin: 20px 0 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--gray-300);
+        }
+
+        .btn-action {
+            flex: 1;
+            min-width: 140px;
+            padding: 16px 12px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: transform 0.1s, opacity 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .btn-action:active {
+            transform: translateY(2px);
+            opacity: 0.9;
+        }
+
+        .btn-action:focus-visible {
+            outline: 3px solid var(--primary);
+        }
+
+        .btn-pdf {
+            background: var(--primary);
+        }
+        .btn-save {
+            background: var(--success);
+        }
+        .btn-clear {
+            background: var(--warning);
+        }
+        .btn-share {
+            background: #25D366; /* color WhatsApp */
+        }
+
+        /* CALCULADORA */
+        .calculator {
+            background: white;
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--gray-300);
+        }
+
+        .calc-display {
+            background: var(--dark);
+            color: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            font-size: 2.2rem;
+            text-align: right;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+            min-height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            overflow-x: auto;
+            word-break: break-all;
+            border: 2px solid var(--primary);
+        }
+
+        .calc-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .calc-btn {
+            padding: 20px 10px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1.4rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--gray-200);
+            color: var(--dark);
+            transition: all 0.1s;
+            min-height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calc-btn:active {
+            transform: scale(0.95);
+        }
+
+        .calc-btn.operator {
+            background: var(--primary);
+            color: white;
+        }
+
+        .calc-btn.equals {
+            background: var(--success);
+            color: white;
+        }
+
+        .calc-btn.clear {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* CONTADOR FACTURAS */
+        .invoice {
+            background: white;
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--gray-300);
+        }
+
+        .range-inputs {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        @media (min-width: 480px) {
+            .range-inputs {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .range-group {
+            background: var(--gray-100);
+            padding: 16px;
+            border-radius: var(--radius);
+            border: 1px solid var(--gray-300);
+        }
+
+        .range-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--dark);
+        }
+
+        .range-group input {
+            width: 100%;
+            padding: 14px 12px;
+            border: 2px solid var(--gray-400);
+            border-radius: var(--radius);
+            font-size: 1.2rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .range-group input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(249,115,22,0.2);
+        }
+
+        .range-result {
+            background: var(--primary-light);
+            color: var(--dark);
+            padding: 20px;
+            border-radius: var(--radius);
+            text-align: center;
+            margin-bottom: 20px;
+            border: 2px solid var(--primary);
+        }
+
+        .range-total {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+            margin: 10px 0;
+        }
+
+        /* MODAL ACTIVACIÓN */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 100%;
+            padding: 32px;
+            animation: modalPop 0.3s;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal h2 {
+            color: var(--primary);
+            font-size: 1.6rem;
+            margin-bottom: 16px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 20px;
+            border: 3px solid var(--primary);
+            border-radius: 10px;
+            font-size: 2rem;
+            text-align: center;
+            margin: 20px 0;
+            letter-spacing: 8px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+
+        /* FOOTER */
+        .footer {
+            background: var(--primary);
+            color: white;
+            padding: 16px;
+            text-align: center;
+            flex-shrink: 0;
+            font-size: 0.9rem;
+            border: none;
+        }
+
+        .developer {
+            font-weight: 600;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        /* NOTIFICACIONES */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            left: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 16px 20px;
+            border-radius: var(--radius);
+            color: white;
+            font-weight: 600;
+            z-index: 10000;
+            animation: slideDown 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            text-align: center;
+            backdrop-filter: blur(4px);
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* LOADER */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20000;
+            transition: opacity 0.5s;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .denomination-row { flex-direction: column; align-items: stretch; gap: 12px; }
+            .denomination-label { justify-content: center; text-align: center; }
+            .input-group { min-width: 100%; }
+            .btn-action { min-width: 120px; padding: 14px 8px; }
+            .calc-display { font-size: 1.8rem; padding: 16px; }
+            .calc-btn { padding: 16px 6px; font-size: 1.2rem; }
+            .range-total { font-size: 2.5rem; }
+        }
+
+        @media (max-width: 360px) {
+            .header h1 { font-size: 1.3rem; }
+            .btn-action { min-width: 100px; font-size: 0.9rem; }
+            .calc-buttons { gap: 8px; }
+        }
+
+        /* ACCESIBILIDAD */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0,0,0,0);
+            border: 0;
+        }
+
+        [tabindex="-1"]:focus {
+            outline: none;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- LOADER -->
+    <div class="loader" id="loader">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- MODAL ACTIVACIÓN -->
+    <div class="modal" id="activationModal">
+        <div class="modal-content">
+            <h2><i class="fas fa-key"></i> Activación</h2>
+            <p style="text-align:center; color:#666;">Ingrese el código de activación</p>
+            <input type="password" class="modal-input" id="activationCode" maxlength="6" placeholder="••••••" inputmode="numeric" pattern="[0-9]*">
+            <div class="modal-buttons">
+                <button class="btn-action btn-clear" id="cancelActivation"><i class="fas fa-times"></i> Cancelar</button>
+                <button class="btn-action btn-save" id="submitActivation"><i class="fas fa-check"></i> Activar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <div class="app-container">
+        <header class="header">
+            <h1>CRH APOYO</h1>
+            <p>Sistema de Arqueo de Caja</p>
+        </header>
+
+        <nav class="tabs" role="tablist">
+            <button class="tab active" role="tab" data-tab="arqueo" id="tab-arqueo"><i class="fas fa-calculator"></i> Arqueo</button>
+            <button class="tab" role="tab" data-tab="calculadora" id="tab-calculadora"><i class="fas fa-calculator"></i> Calculadora</button>
+            <button class="tab" role="tab" data-tab="facturas" id="tab-facturas"><i class="fas fa-file-invoice"></i> Facturas</button>
+        </nav>
+
+        <main class="main-content">
+            <!-- PESTAÑA ARQUEO -->
+            <section class="tab-pane active" id="arqueo-tab" role="tabpanel">
+                <!-- Billetes -->
+                <div class="group">
+                    <div class="group-header"><i class="fas fa-money-bill-wave"></i> Billetes (Bs)</div>
+                    
+                    <!-- 200 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">200</div>
+                            <span>Billete 200 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="billete200" data-action="decrease" aria-label="Disminuir"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="billete200" value="0" aria-label="Cantidad billetes 200">
+                            <button class="btn-step" data-target="billete200" data-action="increase" aria-label="Aumentar"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <!-- 100 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">100</div>
+                            <span>Billete 100 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="billete100" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="billete100" value="0">
+                            <button class="btn-step" data-target="billete100" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <!-- 50 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">50</div>
+                            <span>Billete 50 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="billete50" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="billete50" value="0">
+                            <button class="btn-step" data-target="billete50" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <!-- 20 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">20</div>
+                            <span>Billete 20 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="billete20" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="billete20" value="0">
+                            <button class="btn-step" data-target="billete20" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <!-- 10 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">10</div>
+                            <span>Billete 10 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="billete10" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="billete10" value="0">
+                            <button class="btn-step" data-target="billete10" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monedas -->
+                <div class="group monedas">
+                    <div class="group-header"><i class="fas fa-coins"></i> Monedas (Bs)</div>
+                    
+                    <!-- 5 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">5</div>
+                            <span>Moneda 5 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="moneda5" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="moneda5" value="0">
+                            <button class="btn-step" data-target="moneda5" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <!-- 2 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">2</div>
+                            <span>Moneda 2 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="moneda2" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="moneda2" value="0">
+                            <button class="btn-step" data-target="moneda2" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <!-- 1 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">1</div>
+                            <span>Moneda 1 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="moneda1" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="moneda1" value="0">
+                            <button class="btn-step" data-target="moneda1" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <!-- 0.50 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">50¢</div>
+                            <span>Moneda 0.50 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="moneda050" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="moneda050" value="0" step="0.1">
+                            <button class="btn-step" data-target="moneda050" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <!-- 0.20 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">20¢</div>
+                            <span>Moneda 0.20 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="moneda020" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="moneda020" value="0" step="0.1">
+                            <button class="btn-step" data-target="moneda020" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <!-- 0.10 -->
+                    <div class="denomination-row">
+                        <div class="denomination-label">
+                            <div class="icon-circle">10¢</div>
+                            <span>Moneda 0.10 Bs</span>
+                        </div>
+                        <div class="input-group">
+                            <button class="btn-step" data-target="moneda010" data-action="decrease"><i class="fas fa-minus"></i></button>
+                            <input type="number" min="0" class="number-input" id="moneda010" value="0" step="0.1">
+                            <button class="btn-step" data-target="moneda010" data-action="increase"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Totales -->
+                <div class="totals" id="totalsSection">
+                    <div class="total-row">
+                        <span><i class="fas fa-money-bill-wave"></i> Total Billetes</span>
+                        <span id="totalBilletes">Bs 0.00</span>
+                    </div>
+                    <div class="total-row">
+                        <span><i class="fas fa-coins"></i> Total Monedas</span>
+                        <span id="totalMonedas">Bs 0.00</span>
+                    </div>
+                    <div class="total-row grand-total">
+                        <span><i class="fas fa-calculator"></i> TOTAL GENERAL</span>
+                        <span id="totalGeneral">Bs 0.00</span>
+                    </div>
+                </div>
+
+                <!-- Acciones -->
+                <div class="action-panel">
+                    <button class="btn-action btn-save" id="saveData"><i class="fas fa-save"></i> Guardar</button>
+                    <button class="btn-action btn-clear" id="clearData"><i class="fas fa-trash"></i> Limpiar</button>
+                    <button class="btn-action btn-pdf" id="exportPDF"><i class="fas fa-file-pdf"></i> PDF</button>
+                    <button class="btn-action btn-share" id="shareWhatsApp"><i class="fab fa-whatsapp"></i> Compartir</button>
+                </div>
+            </section>
+
+            <!-- PESTAÑA CALCULADORA -->
+            <section class="tab-pane" id="calculadora-tab" role="tabpanel">
+                <div class="calculator">
+                    <div class="calc-display" id="calcDisplay">0</div>
+                    <div class="calc-buttons">
+                        <button class="calc-btn clear" data-action="clear">C</button>
+                        <button class="calc-btn" data-action="backspace"><i class="fas fa-backspace"></i></button>
+                        <button class="calc-btn operator" data-action="/">/</button>
+                        <button class="calc-btn operator" data-action="*">×</button>
+
+                        <button class="calc-btn" data-action="7">7</button>
+                        <button class="calc-btn" data-action="8">8</button>
+                        <button class="calc-btn" data-action="9">9</button>
+                        <button class="calc-btn operator" data-action="-">-</button>
+
+                        <button class="calc-btn" data-action="4">4</button>
+                        <button class="calc-btn" data-action="5">5</button>
+                        <button class="calc-btn" data-action="6">6</button>
+                        <button class="calc-btn operator" data-action="+">+</button>
+
+                        <button class="calc-btn" data-action="1">1</button>
+                        <button class="calc-btn" data-action="2">2</button>
+                        <button class="calc-btn" data-action="3">3</button>
+                        <button class="calc-btn equals" data-action="=">=</button>
+
+                        <button class="calc-btn" data-action="0">0</button>
+                        <button class="calc-btn" data-action="00">00</button>
+                        <button class="calc-btn" data-action=".">.</button>
+                    </div>
+                </div>
+                <p style="text-align:center; margin-top:20px; color: var(--gray-500);"><i class="fas fa-lightbulb"></i> Calculadora de apoyo para operaciones adicionales</p>
+            </section>
+
+            <!-- PESTAÑA FACTURAS -->
+            <section class="tab-pane" id="facturas-tab" role="tabpanel">
+                <div class="invoice">
+                    <h3 style="text-align:center; margin-bottom:20px;"><i class="fas fa-file-invoice-dollar"></i> Contador de Facturas</h3>
+                    <div class="range-inputs">
+                        <div class="range-group">
+                            <label for="invoiceFrom">Desde (N° Factura):</label>
+                            <input type="number" id="invoiceFrom" min="1" value="1" placeholder="Ej: 1001">
+                        </div>
+                        <div class="range-group">
+                            <label for="invoiceTo">Hasta (N° Factura):</label>
+                            <input type="number" id="invoiceTo" min="1" value="100" placeholder="Ej: 1100">
+                        </div>
+                    </div>
+                    <div class="range-result">
+                        <div>Total de Facturas:</div>
+                        <div class="range-total" id="invoiceTotal">0</div>
+                        <small>Incluye ambos extremos</small>
+                    </div>
+                    <div style="display: flex; gap: 12px;">
+                        <button class="btn-action btn-save" id="calculateInvoices" style="flex:2;"><i class="fas fa-calculator"></i> Calcular</button>
+                        <button class="btn-action btn-clear" id="clearInvoices" style="flex:1;"><i class="fas fa-trash"></i> Limpiar</button>
+                    </div>
+                </div>
+                <p style="text-align:center; margin-top:20px; color: var(--gray-500);"><i class="fas fa-lightbulb"></i> Útil para llevar control de facturas emitidas</p>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <div class="developer">
+                <i class="fas fa-code"></i> Desarrollado por: Cristian Rivera Hiza
+            </div>
+            <div>Sistema de arqueo accesible y funcional</div>
+        </footer>
+    </div>
+
+    <script>
+        // =============================================
+        // CONFIGURACIÓN
+        // =============================================
+        const ACTIVATION_CODE = '120233';
+        const TRIAL_DAYS = 90;
+        const APP_VERSION = '2.1.0';
+
+        const denominaciones = [
+            { id: 'billete200', valor: 200, tipo: 'billete', nombre: 'Billete de 200 Bs' },
+            { id: 'billete100', valor: 100, tipo: 'billete', nombre: 'Billete de 100 Bs' },
+            { id: 'billete50', valor: 50, tipo: 'billete', nombre: 'Billete de 50 Bs' },
+            { id: 'billete20', valor: 20, tipo: 'billete', nombre: 'Billete de 20 Bs' },
+            { id: 'billete10', valor: 10, tipo: 'billete', nombre: 'Billete de 10 Bs' },
+            { id: 'moneda5', valor: 5, tipo: 'moneda', nombre: 'Moneda de 5 Bs' },
+            { id: 'moneda2', valor: 2, tipo: 'moneda', nombre: 'Moneda de 2 Bs' },
+            { id: 'moneda1', valor: 1, tipo: 'moneda', nombre: 'Moneda de 1 Bs' },
+            { id: 'moneda050', valor: 0.5, tipo: 'moneda', nombre: 'Moneda de 0.50 Bs' },
+            { id: 'moneda020', valor: 0.2, tipo: 'moneda', nombre: 'Moneda de 0.20 Bs' },
+            { id: 'moneda010', valor: 0.1, tipo: 'moneda', nombre: 'Moneda de 0.10 Bs' }
+        ];
+
+        let isActivated = false;
+        let firstUseDate = null;
+        let currentTab = 'arqueo';
+        let calcDisplay = '0';
+        let calcFirstOperand = null;
+        let calcOperator = null;
+        let calcWaitingForSecond = false;
+
+        // =============================================
+        // INICIALIZACIÓN
+        // =============================================
+        async function init() {
+            setupViewportHeight();
+            setTimeout(() => {
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loader').style.display = 'none';
+                }, 300);
+            }, 800);
+
+            await checkActivation();
+            if (!isActivated) {
+                showActivationModal();
+                return;
+            }
+
+            setupEventListeners();
+            loadSavedData();
+            calculateTotals();
+            window.jsPDF = window.jspdf.jsPDF;
+        }
+
+        function setupViewportHeight() {
+            const setVH = () => {
+                const vh = window.innerHeight * 0.01;
+                document.documentElement.style.setProperty('--vh', `${vh}px`);
+            };
+            setVH();
+            window.addEventListener('resize', setVH);
+            window.addEventListener('orientationchange', () => setTimeout(setVH, 300));
+        }
+
+        // =============================================
+        // ACTIVACIÓN
+        // =============================================
+        async function checkActivation() {
+            try {
+                const stored = localStorage.getItem('crhActivation');
+                if (stored) {
+                    const data = JSON.parse(stored);
+                    firstUseDate = new Date(data.firstUse);
+                    isActivated = data.activated;
+                    if (!isActivated && firstUseDate) {
+                        const days = Math.floor((new Date() - firstUseDate) / (1000 * 60 * 60 * 24));
+                        if (days <= TRIAL_DAYS) isActivated = true;
+                    }
+                } else {
+                    firstUseDate = new Date();
+                    localStorage.setItem('crhActivation', JSON.stringify({ firstUse: firstUseDate, activated: false }));
+                    isActivated = true; // período de prueba
+                }
+            } catch (e) {
+                isActivated = true;
+            }
+        }
+
+        function showActivationModal() {
+            document.getElementById('activationModal').style.display = 'flex';
+            document.getElementById('activationCode').focus();
+        }
+
+        function hideActivationModal() {
+            document.getElementById('activationModal').style.display = 'none';
+        }
+
+        // =============================================
+        // EVENTOS
+        // =============================================
+        function setupEventListeners() {
+            // Tabs
+            document.querySelectorAll('.tab').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const tab = this.dataset.tab;
+                    switchTab(tab);
+                });
+            });
+
+            // Botones paso
+            document.querySelectorAll('.btn-step').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const target = this.dataset.target;
+                    const action = this.dataset.action;
+                    adjustValue(target, action);
+                    this.style.transform = 'scale(0.9)';
+                    setTimeout(() => this.style.transform = 'scale(1)', 100);
+                });
+            });
+
+            // Inputs
+            denominaciones.forEach(d => {
+                const el = document.getElementById(d.id);
+                if (el) {
+                    el.addEventListener('input', calculateTotals);
+                    el.addEventListener('change', calculateTotals);
+                    el.addEventListener('focus', function() { this.select(); });
+                }
+            });
+
+            // Calculadora
+            document.querySelectorAll('.calc-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const action = this.dataset.action;
+                    handleCalc(action);
+                    this.style.transform = 'scale(0.95)';
+                    setTimeout(() => this.style.transform = 'scale(1)', 100);
+                });
+            });
+
+            // Acciones principales
+            document.getElementById('saveData').addEventListener('click', saveData);
+            document.getElementById('clearData').addEventListener('click', clearAll);
+            document.getElementById('exportPDF').addEventListener('click', exportToPDF);
+            document.getElementById('calculateInvoices').addEventListener('click', calculateInvoices);
+            document.getElementById('clearInvoices').addEventListener('click', clearInvoices);
+            document.getElementById('shareWhatsApp').addEventListener('click', shareViaWhatsApp);
+
+            // Activación
+            document.getElementById('submitActivation').addEventListener('click', submitActivation);
+            document.getElementById('cancelActivation').addEventListener('click', cancelActivation);
+            document.getElementById('activationCode').addEventListener('keypress', e => {
+                if (e.key === 'Enter') submitActivation();
+            });
+
+            // Atajos teclado
+            document.addEventListener('keydown', e => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveData(); }
+                if ((e.ctrlKey || e.metaKey) && e.key === 'p') { e.preventDefault(); exportToPDF(); }
+                if (e.key === 'Escape' && document.getElementById('activationModal').style.display === 'flex') hideActivationModal();
+            });
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active');
+                t.setAttribute('aria-selected', 'false');
+            });
+            document.querySelector(`.tab[data-tab="${tab}"]`).classList.add('active');
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            document.getElementById(`${tab}-tab`).classList.add('active');
+            currentTab = tab;
+            document.querySelector('.main-content').scrollTop = 0;
+        }
+
+        // =============================================
+        // LÓGICA DE ARQUEO
+        // =============================================
+        function adjustValue(target, action) {
+            const input = document.getElementById(target);
+            if (!input) return;
+            let val = parseInt(input.value) || 0;
+            if (action === 'increase') val++;
+            else if (action === 'decrease' && val > 0) val--;
+            input.value = val;
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            let totalBills = 0, totalCoins = 0;
+            denominaciones.forEach(d => {
+                const el = document.getElementById(d.id);
+                if (!el) return;
+                const cant = parseInt(el.value) || 0;
+                const subtotal = cant * d.valor;
+                if (d.tipo === 'billete') totalBills += subtotal;
+                else totalCoins += subtotal;
+            });
+            const total = totalBills + totalCoins;
+            document.getElementById('totalBilletes').textContent = `Bs ${totalBills.toFixed(2)}`;
+            document.getElementById('totalMonedas').textContent = `Bs ${totalCoins.toFixed(2)}`;
+            document.getElementById('totalGeneral').textContent = `Bs ${total.toFixed(2)}`;
+        }
+
+        // =============================================
+        // CALCULADORA
+        // =============================================
+        function handleCalc(action) {
+            const display = document.getElementById('calcDisplay');
+            if (action === 'clear') {
+                resetCalc();
+                display.textContent = calcDisplay;
+                return;
+            }
+            if (action === 'backspace') {
+                if (calcDisplay.length > 1) calcDisplay = calcDisplay.slice(0, -1);
+                else calcDisplay = '0';
+                display.textContent = calcDisplay;
+                return;
+            }
+            if (action === '.') {
+                if (!calcDisplay.includes('.')) calcDisplay += '.';
+                display.textContent = calcDisplay;
+                return;
+            }
+            if (action === '00') {
+                if (calcDisplay === '0' || calcWaitingForSecond) {
+                    calcDisplay = '0';
+                    calcWaitingForSecond = false;
+                }
+                calcDisplay += '00';
+                display.textContent = calcDisplay;
+                return;
+            }
+            if ('0123456789'.includes(action)) {
+                if (calcDisplay === '0' || calcWaitingForSecond) {
+                    calcDisplay = action;
+                    calcWaitingForSecond = false;
+                } else {
+                    calcDisplay += action;
+                }
+                display.textContent = calcDisplay;
+                return;
+            }
+            if ('+-*/'.includes(action)) {
+                if (calcFirstOperand === null) {
+                    calcFirstOperand = parseFloat(calcDisplay);
+                } else if (calcOperator && !calcWaitingForSecond) {
+                    const result = performCalc();
+                    calcDisplay = String(result);
+                    calcFirstOperand = result;
+                    display.textContent = calcDisplay;
+                }
+                calcOperator = action;
+                calcWaitingForSecond = true;
+                return;
+            }
+            if (action === '=') {
+                if (calcFirstOperand !== null && calcOperator && !calcWaitingForSecond) {
+                    const result = performCalc();
+                    calcDisplay = String(result);
+                    display.textContent = calcDisplay;
+                    calcFirstOperand = null;
+                    calcOperator = null;
+                    calcWaitingForSecond = true;
+                }
+            }
+        }
+
+        function performCalc() {
+            const second = parseFloat(calcDisplay);
+            if (isNaN(second)) return calcFirstOperand;
+            switch (calcOperator) {
+                case '+': return calcFirstOperand + second;
+                case '-': return calcFirstOperand - second;
+                case '*': return calcFirstOperand * second;
+                case '/': return second === 0 ? calcFirstOperand : calcFirstOperand / second;
+                default: return second;
+            }
+        }
+
+        function resetCalc() {
+            calcDisplay = '0';
+            calcFirstOperand = null;
+            calcOperator = null;
+            calcWaitingForSecond = false;
+        }
+
+        // =============================================
+        // FACTURAS
+        // =============================================
+        function calculateInvoices() {
+            const from = parseInt(document.getElementById('invoiceFrom').value) || 1;
+            const to = parseInt(document.getElementById('invoiceTo').value) || 1;
+            if (from > to) {
+                showNotification('"Desde" debe ser menor o igual a "Hasta"', 'warning');
+                return;
+            }
+            const total = to - from + 1;
+            document.getElementById('invoiceTotal').textContent = total;
+            showNotification(`Total: ${total} facturas`, 'success');
+        }
+
+        function clearInvoices() {
+            document.getElementById('invoiceFrom').value = '1';
+            document.getElementById('invoiceTo').value = '100';
+            document.getElementById('invoiceTotal').textContent = '0';
+            showNotification('Contador reiniciado', 'info');
+        }
+
+        // =============================================
+        // PERSISTENCIA
+        // =============================================
+        function saveData() {
+            const data = {};
+            denominaciones.forEach(d => {
+                const el = document.getElementById(d.id);
+                if (el) data[d.id] = el.value;
+            });
+            localStorage.setItem('crhData', JSON.stringify(data));
+            showNotification('Datos guardados', 'success');
+        }
+
+        function loadSavedData() {
+            const saved = localStorage.getItem('crhData');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    denominaciones.forEach(d => {
+                        const el = document.getElementById(d.id);
+                        if (el && data[d.id] !== undefined) el.value = data[d.id];
+                    });
+                    calculateTotals();
+                } catch (e) {}
+            }
+        }
+
+        function clearAll() {
+            if (confirm('¿Limpiar todos los datos del arqueo?')) {
+                denominaciones.forEach(d => {
+                    const el = document.getElementById(d.id);
+                    if (el) el.value = '0';
+                });
+                calculateTotals();
+                showNotification('Datos limpiados', 'warning');
+            }
+        }
+
+        // =============================================
+        // COMPARTIR POR WHATSAPP (IMAGEN)
+        // =============================================
+        async function shareViaWhatsApp() {
+            const totalsSection = document.getElementById('totalsSection');
+            if (!totalsSection) return;
+
+            showNotification('Generando imagen...', 'info');
+
+            try {
+                // Usar html2canvas para capturar la sección de totales
+                const canvas = await html2canvas(totalsSection, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    allowTaint: false,
+                    useCORS: true
+                });
+
+                // Convertir canvas a blob
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+
+                // Obtener los totales para mensaje de texto
+                const totalBilletes = document.getElementById('totalBilletes').textContent;
+                const totalMonedas = document.getElementById('totalMonedas').textContent;
+                const totalGeneral = document.getElementById('totalGeneral').textContent;
+
+                const mensaje = `📊 *ARQUEO DE CAJA CRH APOYO*\n\n` +
+                                `💰 Total Billetes: ${totalBilletes}\n` +
+                                `🪙 Total Monedas: ${totalMonedas}\n` +
+                                `🧾 TOTAL GENERAL: ${totalGeneral}\n\n` +
+                                `🔗 Imagen adjunta`;
+
+                // Verificar si el navegador soporta compartir archivos (Web Share API)
+                if (navigator.canShare && navigator.canShare({ files: [new File([blob], 'arqueo.png', { type: 'image/png' })] })) {
+                    // Compartir imagen y texto
+                    const file = new File([blob], 'arqueo.png', { type: 'image/png' });
+                    await navigator.share({
+                        title: 'Arqueo de Caja',
+                        text: mensaje,
+                        files: [file]
+                    });
+                    showNotification('Compartido exitosamente', 'success');
+                } else {
+                    // Fallback: crear un enlace para descargar la imagen y abrir WhatsApp con mensaje
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'arqueo.png';
+                    link.click();
+                    URL.revokeObjectURL(url);
+
+                    // Abrir WhatsApp con mensaje predeterminado
+                    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+                    window.open(whatsappUrl, '_blank');
+
+                    showNotification('Imagen descargada y WhatsApp abierto', 'info');
+                }
+            } catch (error) {
+                console.error('Error al compartir:', error);
+                showNotification('Error al generar la imagen', 'danger');
+            }
+        }
+
+        // =============================================
+        // PDF (existente)
+        // =============================================
+        async function exportToPDF() {
+            try {
+                showNotification('Generando PDF...', 'info');
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const now = new Date();
+                const fecha = now.toLocaleDateString('es-BO', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(22);
+                doc.setTextColor(249,115,22); // naranja
+                doc.text('ARQUEO DE CAJA', 105, 20, { align: 'center' });
+
+                doc.setFontSize(16);
+                doc.setTextColor(249,115,22);
+                doc.text('CRH APOYO', 105, 28, { align: 'center' });
+
+                doc.setFontSize(11);
+                doc.setTextColor(100,100,100);
+                doc.text(`Fecha: ${fecha}`, 105, 36, { align: 'center' });
+
+                doc.setDrawColor(249,115,22);
+                doc.line(20, 42, 190, 42);
+
+                let totalBills = 0, totalCoins = 0;
+                const items = [];
+                denominaciones.forEach(d => {
+                    const el = document.getElementById(d.id);
+                    if (!el) return;
+                    const cant = parseInt(el.value) || 0;
+                    if (cant > 0) {
+                        const sub = cant * d.valor;
+                        if (d.tipo === 'billete') totalBills += sub;
+                        else totalCoins += sub;
+                        items.push([d.nombre, cant.toString(), `Bs ${sub.toFixed(2)}`]);
+                    }
+                });
+
+                if (items.length) {
+                    doc.autoTable({
+                        startY: 48,
+                        head: [['Denominación', 'Cantidad', 'Subtotal (Bs)']],
+                        body: items,
+                        theme: 'striped',
+                        headStyles: { fillColor: [249,115,22], textColor: [255,255,255], fontStyle: 'bold' },
+                        styles: { fontSize: 10 },
+                        columnStyles: { 2: { halign: 'right' } }
+                    });
+                }
+
+                const finalY = items.length ? doc.lastAutoTable.finalY + 15 : 60;
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(12);
+                doc.setTextColor(31,41,55); // dark
+                doc.text('Total en Billetes:', 30, finalY);
+                doc.text(`Bs ${totalBills.toFixed(2)}`, 180, finalY, { align: 'right' });
+                doc.text('Total en Monedas:', 30, finalY + 8);
+                doc.text(`Bs ${totalCoins.toFixed(2)}`, 180, finalY + 8, { align: 'right' });
+                doc.setFontSize(14);
+                doc.setTextColor(249,115,22);
+                doc.text('TOTAL GENERAL:', 30, finalY + 20);
+                doc.text(`Bs ${(totalBills+totalCoins).toFixed(2)}`, 180, finalY + 20, { align: 'right' });
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8);
+                doc.setTextColor(150,150,150);
+                doc.text('Documento generado por CRH APOYO', 105, 280, { align: 'center' });
+                doc.text('Desarrollado por: Cristian Rivera Hiza', 105, 285, { align: 'center' });
+
+                const fileName = `Arqueo_${now.toISOString().slice(0,10)}.pdf`;
+                doc.save(fileName);
+                showNotification('PDF generado', 'success');
+            } catch (e) {
+                console.error(e);
+                showNotification('Error al generar PDF', 'danger');
+            }
+        }
+
+        // =============================================
+        // ACTIVACIÓN
+        // =============================================
+        function submitActivation() {
+            const code = document.getElementById('activationCode').value.trim();
+            if (code === ACTIVATION_CODE) {
+                const data = JSON.parse(localStorage.getItem('crhActivation') || '{}');
+                data.activated = true;
+                data.activatedDate = new Date();
+                localStorage.setItem('crhActivation', JSON.stringify(data));
+                isActivated = true;
+                hideActivationModal();
+                showNotification('¡Activación exitosa!', 'success');
+                setTimeout(init, 500);
+            } else {
+                showNotification('Código incorrecto', 'danger');
+                document.getElementById('activationCode').value = '';
+                document.getElementById('activationCode').focus();
+            }
+        }
+
+        function cancelActivation() {
+            hideActivationModal();
+            showNotification('La aplicación requiere activación', 'warning');
+        }
+
+        // =============================================
+        // NOTIFICACIONES
+        // =============================================
+        function showNotification(msg, type = 'info') {
+            document.querySelectorAll('.notification').forEach(n => n.remove());
+            const notif = document.createElement('div');
+            notif.className = 'notification';
+            let bg, icon;
+            if (type === 'success') { bg = '#38a169'; icon = 'check-circle'; }
+            else if (type === 'warning') { bg = '#d69e2e'; icon = 'exclamation-triangle'; }
+            else if (type === 'danger') { bg = '#e53e3e'; icon = 'exclamation-circle'; }
+            else { bg = '#f97316'; icon = 'info-circle'; }
+            notif.style.background = bg;
+            notif.innerHTML = `<i class="fas fa-${icon}"></i> ${msg}`;
+            document.body.appendChild(notif);
+            setTimeout(() => {
+                notif.style.opacity = '0';
+                notif.style.transform = 'translateY(-20px)';
+                setTimeout(() => notif.remove(), 300);
+            }, 3500);
+        }
+
+        // Iniciar
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
